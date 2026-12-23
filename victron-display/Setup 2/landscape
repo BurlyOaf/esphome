@@ -1,7 +1,7 @@
 substitutions:
   # Battery capacities in Ah for the SOC-based time-to-full fallback.
   batblock_capacity_ah: "120"
-  ralph_capacity_ah: "600"
+  ralph_capacity_ah: "400"
 
 # ESP32-2432S028 dual USB with ILI9342 preset and XPT2046. Use existing secrets.yaml and cyd_components folder.
 esphome:
