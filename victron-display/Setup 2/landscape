@@ -16,8 +16,14 @@ esp32:
 logger:
   level: INFO
 wifi:
-  ssid: !secret wifi_ssid
-  password: !secret wifi_password
+  networks:
+    - ssid: !secret wifi_ssid
+      password: !secret wifi_password
+      priority: 10
+    # Uncomment all three lines after adding the Starlink secrets.
+    # - ssid: !secret starlink_ssid
+    #   password: !secret starlink_password
+    #   priority: 5
   reboot_timeout: 0s
 api:
   reboot_timeout: 0s
@@ -48,10 +54,6 @@ victron_ble:
   - id: solar2
     mac_address: "DA:32:6B:05:5D:B9"
     bindkey: !secret smart_solar_2_encryption_key
-  - id: charger
-    mac_address: "F7:F8:46:03:A5:71"
-    bindkey: !secret smart_ac_charger_2_encryption_key
-
 sensor:
   - platform: victron_ble
     victron_ble_id: shunt1
@@ -183,28 +185,6 @@ sensor:
     filters:
       - timeout: 60s
 
-  - platform: victron_ble
-    victron_ble_id: charger
-    type: BATTERY_VOLTAGE
-    id: charger_v
-    name: "Ralph Charger Voltage"
-    filters:
-      - timeout: 60s
-  - platform: victron_ble
-    victron_ble_id: charger
-    type: BATTERY_CURRENT
-    id: charger_a
-    name: "Ralph Charger Current"
-    filters:
-      - timeout: 60s
-  - platform: victron_ble
-    victron_ble_id: charger
-    type: BATTERY_POWER
-    id: charger_w
-    name: "Ralph Charger Power"
-    filters:
-      - timeout: 60s
-
 spi:
   - id: lcd_bus
     clk_pin: GPIO14
@@ -271,7 +251,7 @@ display:
       it.filled_rectangle(bat ? 0 : w/2,29,w/2,3,accent);
       it.print(w/4,16,id(small_font),bat ? accent : white,TextAlign::CENTER,"BatBlock");
       it.print(3*w/4,16,id(small_font),bat ? white : accent,TextAlign::CENTER,"Ralph");
-      const char *titles[] = {"","SmartShunt","Overview","SmartSolar 1","SmartSolar 2","AC Charger"};
+      const char *titles[] = {"","SmartShunt","Overview","SmartSolar 1","SmartSolar 2","Solar summary"};
       if (p != 0 && p != 2) it.print(w/2,51,id(small_font),accent,TextAlign::CENTER,titles[p]);
       auto row = [&](int n, const char *label, float val, const char *fmt) {
         const int y = 65 + (2*n+1)*(h-103)/10;
@@ -339,7 +319,7 @@ display:
 
         if (!bat) {
           field(6,"Solar total",id(solar1_w).state + id(solar2_w).state,"%.0f W",accent);
-          field(7,"AC charger",id(charger_w).state,"%.0f W",accent);
+          field(7,"Solar current",id(solar1_a).state + id(solar2_a).state,"%.1f A",accent);
         }
       } else if (p == 1) {
         row(0,"Voltage",id(shunt1_v).state,"%.2f V");
@@ -354,11 +334,11 @@ display:
         row(3,"Net power",id(shunt2_w).state,"%.0f W");
         row(4,"Charge",id(shunt2_soc).state,"%.0f %%");
       } else {
-        row(0,"DC output",id(charger_v).state,"%.2f V");
-        row(1,"DC current",id(charger_a).state,"%.1f A");
-        row(2,"DC power",id(charger_w).state,"%.0f W");
-        row(3,"Consumed",id(shunt2_ah).state,"%.1f Ah");
-        row(4,"Time left",id(shunt2_ttg).state/60.0f,"%.1f h");
+        row(0,"Solar 1",id(solar1_w).state,"%.0f W");
+        row(1,"Solar 2",id(solar2_w).state,"%.0f W");
+        row(2,"Total PV",id(solar1_w).state + id(solar2_w).state,"%.0f W");
+        row(3,"Charge current",id(solar1_a).state + id(solar2_a).state,"%.1f A");
+        row(4,"Net battery",id(shunt2_w).state,"%.0f W");
       }
       it.filled_rectangle(0,h-32,w,32,bar);
       it.print(10,h-16,id(small_font),white,TextAlign::CENTER_LEFT,"< Prev");
@@ -389,3 +369,4 @@ touchscreen:
             else
               id(page_index) = (id(page_index) + (left ? 5 : 1)) % 6;
         - component.update: cyd_display
+
